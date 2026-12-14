@@ -273,6 +273,13 @@ func pushOrExpandHorizon(ctx *plancontext.PlanningContext, in *Horizon) (Operato
 	}
 
 	if ctx.SemTable.QuerySignature.SubQueries {
+		if in.IsDerived() {
+			// Expanding splits DISTINCT/LIMIT from the derived table, so first let its source settle into a route.
+			in.Source = runRewriters(ctx, in.Source)
+			if newOp, result := pushDerived(ctx, in); result != NoRewrite {
+				return newOp, result
+			}
+		}
 		return expandHorizon(ctx, in)
 	}
 

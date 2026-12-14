@@ -4842,5 +4842,59 @@
         "Query": "select information_schema.`table`.col from information_schema.`table` order by information_schema.`table`.`name` asc"
       }
     }
+  },
+  {
+    "comment": "DISTINCT in a derived table with an EXISTS subquery must stay inside the derived table when joined",
+    "query": "select d.col from (select distinct u.col, u.id from user u where u.id = 6 and exists (select 1 from user_extra e where e.user_id = u.id)) d join user_extra o on d.id = o.user_id",
+    "plan": {
+      "Type": "Passthrough",
+      "QueryType": "SELECT",
+      "Original": "select d.col from (select distinct u.col, u.id from user u where u.id = 6 and exists (select 1 from user_extra e where e.user_id = u.id)) d join user_extra o on d.id = o.user_id",
+      "Instructions": {
+        "OperatorType": "Route",
+        "Variant": "EqualUnique",
+        "Keyspace": {
+          "Name": "user",
+          "Sharded": true
+        },
+        "FieldQuery": "select d.col from (select u.col, u.id from `user` as u where 1 != 1) as d, user_extra as o where 1 != 1",
+        "Query": "select d.col from (select distinct u.col, u.id from `user` as u where u.id = 6 and exists (select 1 from user_extra as e where e.user_id = u.id)) as d, user_extra as o where d.id = o.user_id",
+        "Values": [
+          "6"
+        ],
+        "Vindex": "user_index"
+      },
+      "TablesUsed": [
+        "user.user",
+        "user.user_extra"
+      ]
+    }
+  },
+  {
+    "comment": "ORDER BY and LIMIT in a derived table with an EXISTS subquery must stay inside the derived table when joined",
+    "query": "select d.col from (select u.col, u.id from user u where u.id = 6 and exists (select 1 from user_extra e where e.user_id = u.id) order by u.col limit 1) d join user_extra o on d.id = o.user_id",
+    "plan": {
+      "Type": "Passthrough",
+      "QueryType": "SELECT",
+      "Original": "select d.col from (select u.col, u.id from user u where u.id = 6 and exists (select 1 from user_extra e where e.user_id = u.id) order by u.col limit 1) d join user_extra o on d.id = o.user_id",
+      "Instructions": {
+        "OperatorType": "Route",
+        "Variant": "EqualUnique",
+        "Keyspace": {
+          "Name": "user",
+          "Sharded": true
+        },
+        "FieldQuery": "select d.col from (select u.col, u.id from `user` as u where 1 != 1) as d, user_extra as o where 1 != 1",
+        "Query": "select d.col from (select u.col, u.id from `user` as u where u.id = 6 and exists (select 1 from user_extra as e where e.user_id = u.id) order by u.col asc limit 1) as d, user_extra as o where d.id = o.user_id",
+        "Values": [
+          "6"
+        ],
+        "Vindex": "user_index"
+      },
+      "TablesUsed": [
+        "user.user",
+        "user.user_extra"
+      ]
+    }
   }
 ]
